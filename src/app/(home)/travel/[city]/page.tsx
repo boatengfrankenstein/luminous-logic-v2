@@ -6,6 +6,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { ErrorBoundary } from "react-error-boundary";
 import { CityView } from "@/modules/travel/ui/views/city-view";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: Promise<{
     city: string;

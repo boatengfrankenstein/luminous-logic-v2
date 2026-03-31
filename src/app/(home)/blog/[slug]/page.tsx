@@ -8,44 +8,34 @@ import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 
 type Props = {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 };
 
-export async function generateMetadata({
-  params,
-}: Props): Promise<Metadata> {
-  const decodedSlug = decodeURIComponent(params.slug);
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const slug = (await params).slug;
+  // Decode URL-encoded params
+  const decodedSlug = decodeURIComponent(slug);
   const queryClient = getQueryClient();
+  const data = await queryClient.fetchQuery(
+    trpc.blog.getOne.queryOptions({ slug: decodedSlug })
+  );
 
-  try {
-    const data = await queryClient.fetchQuery(
-      trpc.blog.getOne.queryOptions({ slug: decodedSlug })
-    );
-
-    return {
-      title: data?.title ?? "Blog",
-      description: data?.description ?? "Blog post",
-    };
-  } catch (error) {
-    // Prevent build failure during prerender
-    return {
-      title: "Blog",
-      description: "Blog post",
-    };
-  }
+  return {
+    title: data.title,
+    description: data.description,
+  };
 }
 
-export default async function Page({ params }: Props) {
-  const decodedSlug = decodeURIComponent(params.slug);
+export default async function page({ params }: Props) {
+  const slug = (await params).slug;
+  // Decode URL-encoded params
+  const decodedSlug = decodeURIComponent(slug);
   const queryClient = getQueryClient();
-
-  try {
-    await queryClient.fetchQuery(
-      trpc.blog.getOne.queryOptions({ slug: decodedSlug })
-    );
-  } catch (error) {
-    // Prevent prerender crash
-  }
+  await queryClient.fetchQuery(
+    trpc.blog.getOne.queryOptions({ slug: decodedSlug })
+  );
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
